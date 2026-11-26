@@ -25,6 +25,10 @@
   ],
   "author": "Singtaa",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Singtaa/onejs-elements.git"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
