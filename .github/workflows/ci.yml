@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  # publish.yml runs this as its gate: nothing publishes unless every OS passes
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -18,8 +20,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Windows is a gate: developers here work on it.
-        os: [ubuntu-latest, windows-latest]
+        # Windows is a gate: developers here work on it. macOS is one too:
+        # the editor runs there as well.
+        os: [ubuntu-latest, windows-latest, macos-latest]
 
     defaults:
       run:

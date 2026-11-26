@@ -25,8 +25,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The whole CI matrix, on the tagged commit: a publish waits for all three OSes
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   publish:
     name: publish to npm
+    needs: ci
     runs-on: ubuntu-latest
 
     defaults:
