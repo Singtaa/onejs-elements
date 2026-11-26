@@ -14,7 +14,8 @@
     "./testing": "./src/testing/index.ts"
   },
   "files": [
-    "src"
+    "src",
+    "!src/__tests__"
   ],
   "keywords": [
     "unity",
