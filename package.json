@@ -1,0 +1,45 @@
+{
+  "name": "onejs-elements",
+  "version": "0.1.0",
+  "description": "UI Toolkit elements for OneJS renderers: creating elements, applying props, styles and events. Shared by onejs-react and onejs-svelte",
+  "type": "module",
+  "exports": {
+    "./host-config": "./src/host-config.ts",
+    "./types": "./src/types.ts",
+    "./style-parser": "./src/style-parser.ts",
+    "./shader-props": "./src/shader-props.ts",
+    "./treeview": "./src/treeview.ts",
+    "./class-names": "./src/class-names.ts",
+    "./color": "./src/color.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "keywords": [
+    "unity",
+    "ui-toolkit",
+    "onejs",
+    "renderer"
+  ],
+  "author": "Singtaa",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint ."
+  },
+  "peerDependencies": {
+    "unity-types": "^6000.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^25.0.3",
+    "eslint": "^10.9.1",
+    "globals": "^17.11.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.68.0",
+    "unity-types": "file:../unity-types",
+    "vitest": "^2.1.0"
+  }
+}
