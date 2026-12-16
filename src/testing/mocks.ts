@@ -493,10 +493,11 @@ export const mockUrlAssets = new Map<string, number[] | string>()
 /**
  * A plain style value as StyleBridge reads it: { r, g, b } is a Color
  * (ResolveValue), { value, unit } a Length and { keyword } a StyleKeyword (the
- * StyleLength deserializer). Anything else, an enum member's name included,
- * lands as sent.
+ * StyleLength deserializer). A transform's [x, y] pair reads each side the
+ * same way. Anything else, an enum member's name included, lands as sent.
  */
 function fromStyleWire(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(fromStyleWire);
     if (value === null || typeof value !== "object" || value instanceof MockColor || value instanceof MockLength) return value;
     const v = value as Record<string, number>;
     if ("r" in v && "g" in v && "b" in v) return new MockColor(v.r, v.g, v.b, v.a ?? 1);
@@ -627,6 +628,7 @@ export function createMockCS() {
             // does (see fromStyleWire), so assertions see the struct C# would set.
             StyleBridge: {
                 ClearsNull: true,
+                TakesPlainTransforms: true,
                 ApplyStyles: (element: MockVisualElement, styles: Record<string, unknown>) => {
                     for (const key in styles) {
                         // null clears the inline value, as StyleKeyword.Null does

@@ -87,6 +87,7 @@ declare const CS: {
             ApplyStyles: (element: CSObject, styles: Record<string, unknown>) => void;
             ClearsNull?: boolean;
             UpdatesClasses?: boolean;
+            TakesPlainTransforms?: boolean;
             AddClassesBatch: (element: CSObject, classes: string[]) => void;
             UpdateClasses: (element: CSObject, removed: string[], added: string[]) => void;
         };

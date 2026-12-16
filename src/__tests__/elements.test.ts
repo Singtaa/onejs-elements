@@ -43,3 +43,32 @@ describe("element operations without a renderer", () => {
         expect(names()).toEqual(["a", "c"])
     })
 })
+
+// A runtime whose StyleBridge says TakesPlainTransforms builds transforms in C#,
+// so they cross as plain data inside ApplyStyles' one call, not as structs that
+// cost three or four calls each, every frame for an animated one.
+describe("transforms as plain data", () => {
+    const styleOf = (style: Record<string, unknown>) => {
+        const inst = hostConfig.createInstance("ojs-view", { style } as any) as Instance
+        return (inst.element as unknown as Mock).style as Record<string, any>
+    }
+
+    it("sends a uniform scale as its number and a pair as { x, y }", () => {
+        expect(styleOf({ scale: 1.3 }).scale).toBe(1.3)
+        expect(styleOf({ scale: [2, 0.5] }).scale).toEqual({ x: 2, y: 0.5 })
+    })
+
+    it("sends rotate in degrees, whatever unit it was written in", () => {
+        expect(styleOf({ rotate: 45 }).rotate).toBe(45)
+        expect(styleOf({ rotate: "90deg" }).rotate).toBe(90)
+        expect(styleOf({ rotate: "0.5turn" }).rotate).toBe(180)
+        expect(styleOf({ rotate: "100grad" }).rotate).toBeCloseTo(90)
+        expect(styleOf({ rotate: `${Math.PI}rad` }).rotate).toBeCloseTo(180)
+    })
+
+    it("sends translate and transformOrigin as a pair of lengths", () => {
+        const t = styleOf({ translate: [10, "50%"], transformOrigin: ["0px", "100%"] })
+        expect(t.translate.map((l: any) => [l.value, l.unit])).toEqual([[10, 0], [50, 1]])
+        expect(t.transformOrigin.map((l: any) => [l.value, l.unit])).toEqual([[0, 0], [100, 1]])
+    })
+})

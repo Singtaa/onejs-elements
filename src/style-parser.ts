@@ -13,8 +13,17 @@
  *   { r, g, b, a }    StyleColor, through ResolveValue's Color reconstruction
  *   "FlexStart"       StyleEnum<T>, through ConvertToTargetType's name parse
  *
- * Transforms and unityMaterial still build their C# structs here: StyleBridge
- * has no plain reading for them.
+ *
+ * Transforms are plain data too when StyleBridge says TakesPlainTransforms:
+ *
+ *   scale             a number, or { x, y }
+ *   rotate            degrees
+ *   translate         [x, y], each { value, unit }
+ *   transformOrigin   [x, y], each { value, unit }
+ *
+ * An older runtime has no plain reading for them, so for it they still build
+ * their C# structs here, three or four crossings a value. unityMaterial always
+ * does.
  */
 
 import { tryRGBA } from "./color"
@@ -54,6 +63,9 @@ declare const CS: {
             TextOverflowPosition: Record<string, number>;
             OverflowClipBox: Record<string, number>;
         };
+    };
+    OneJS: {
+        StyleBridge: { TakesPlainTransforms?: boolean };
     };
 };
 
@@ -99,6 +111,17 @@ function keywords() {
         styleKeywords = { auto: Number(StyleKeyword.Auto), none: Number(StyleKeyword.None), initial: Number(StyleKeyword.Initial) }
     }
     return styleKeywords
+}
+
+let plainTransforms: boolean | null = null
+
+// Whether this runtime's StyleBridge reads transforms as plain data. A missing
+// static reads as a truthy proxy, so compare with true.
+function takesPlainTransforms(): boolean {
+    if (plainTransforms === null) {
+        try { plainTransforms = CS.OneJS.StyleBridge.TakesPlainTransforms === true } catch { plainTransforms = false }
+    }
+    return plainTransforms
 }
 
 // Style properties that expect length values
@@ -365,9 +388,45 @@ function parseAngle(value: number | string): any | null {
 }
 
 /**
+ * [x, y] as plain lengths: a number is pixels, a string px or %. Null when
+ * either is unreadable.
+ */
+function parsePlainLengthPair(value: unknown[]): [PlainLength, PlainLength] | null {
+    const x = parseTransformLength(value[0])
+    const y = parseTransformLength(value[1])
+    return x !== null && y !== null ? [x, y] : null
+}
+
+function parseTransformLength(value: unknown): PlainLength | null {
+    if (typeof value === "number") return { value, unit: units().pixel }
+    if (typeof value !== "string") return null
+    const match = value.trim().match(/^(-?[\d.]+)(px|%)?$/)
+    if (!match) return null
+    const num = parseFloat(match[1])
+    if (isNaN(num)) return null
+    return { value: num, unit: match[2] === "%" ? units().percent : units().pixel }
+}
+
+const DEGREES_PER = { deg: 1, rad: 180 / Math.PI, turn: 360, grad: 0.9 } as const
+
+/**
+ * An angle in degrees: a number is degrees, a string may carry deg, rad,
+ * turn or grad. Null when unreadable.
+ */
+function parseDegrees(value: number | string): number | null {
+    if (typeof value === "number") return value
+    const match = value.trim().match(/^(-?[\d.]+)(deg|rad|turn|grad)?$/)
+    if (!match) return null
+    const num = parseFloat(match[1])
+    if (isNaN(num)) return null
+    return num * DEGREES_PER[(match[2] || "deg") as keyof typeof DEGREES_PER]
+}
+
+/**
  * Parse translate style: [x, y] array or C# Translate pass-through
  */
 function parseTranslateStyle(value: unknown): unknown {
+    if (Array.isArray(value) && takesPlainTransforms()) return parsePlainLengthPair(value) ?? value
     if (Array.isArray(value)) {
         const x = parseLengthForTransform(value[0])
         const y = parseLengthForTransform(value[1])
@@ -387,6 +446,9 @@ function parseTranslateStyle(value: unknown): unknown {
  * Parse rotate style: number (degrees), string with unit, or C# Rotate pass-through
  */
 function parseRotateStyle(value: unknown): unknown {
+    if ((typeof value === "number" || typeof value === "string") && takesPlainTransforms()) {
+        return parseDegrees(value) ?? value
+    }
     if (typeof value === "number" || typeof value === "string") {
         const angle = parseAngle(value)
         if (angle !== null) {
@@ -405,6 +467,15 @@ function parseRotateStyle(value: unknown): unknown {
  * Parse scale style: number (uniform), [x, y] array, or C# Scale pass-through
  */
 function parseScaleStyle(value: unknown): unknown {
+    if (takesPlainTransforms()) {
+        if (typeof value === "number") return value
+        if (Array.isArray(value)) {
+            return {
+                x: typeof value[0] === "number" ? value[0] : 1,
+                y: typeof value[1] === "number" ? value[1] : 1,
+            }
+        }
+    }
     if (typeof value === "number") {
         return new CS.UnityEngine.UIElements.StyleScale(
             new CS.UnityEngine.UIElements.Scale(new CS.UnityEngine.Vector3(value, value, 1))
@@ -427,6 +498,7 @@ function parseScaleStyle(value: unknown): unknown {
  * Parse transformOrigin style: [x, y] array or C# TransformOrigin pass-through
  */
 function parseTransformOriginStyle(value: unknown): unknown {
+    if (Array.isArray(value) && takesPlainTransforms()) return parsePlainLengthPair(value) ?? value
     if (Array.isArray(value)) {
         const x = parseLengthForTransform(value[0])
         const y = parseLengthForTransform(value[1])
