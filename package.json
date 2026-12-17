@@ -1,6 +1,6 @@
 {
   "name": "onejs-elements",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "UI Toolkit elements for OneJS renderers: creating elements, applying props, styles and events. Shared by onejs-react and onejs-svelte",
   "type": "module",
   "exports": {
